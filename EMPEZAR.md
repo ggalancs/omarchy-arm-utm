@@ -1,5 +1,15 @@
 # Cómo ejecutarlo
 
+> [!IMPORTANT]
+> **Archivado en diciembre de 2026. No necesitas esto para usar Omarchy.**
+> Es el proyecto original, conservado tal cual por transparencia y para quien quiera
+> estudiarlo o reutilizarlo. Reconstruía Omarchy a mano porque en agosto de 2026 no
+> había paquetes para ARM. Ahora los hay, y también una ISO oficial.
+>
+> Nadie mantiene esta rama. Su última construcción completa es del 09-09-2026 y no se
+> ha vuelto a ejecutar, así que puede que hoy no funcione. Qué usar en su lugar:
+> [la página principal](https://github.com/ggalancs/omarchy-arm-utm/blob/main/README.es.md).
+
 > También publicada como página:
 > https://claude.ai/code/artifact/630abf6c-6d3e-4e92-81b2-bfc0a3073c70
 

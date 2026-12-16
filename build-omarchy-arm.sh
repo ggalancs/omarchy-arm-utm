@@ -7032,7 +7032,7 @@ ALLOW_UNVERIFIED=yes omarchy-arm-extras obsidian
 ## Your own apps
 
 `omarchy-arm-extras` covers a fixed list. For anything else, grab
-[`scripts/my-apps.sh`](https://github.com/ggalancs/omarchy-arm-utm/blob/main/scripts/my-apps.sh)
+[`scripts/my-apps.sh`](https://github.com/ggalancs/omarchy-arm-utm/blob/legacy/scripts/my-apps.sh)
 from the repository: you write a plain list of package names and it resolves
 every one of them — official repo, AUR, or nowhere — before installing
 anything, so packages with no aarch64 build are named up front instead of

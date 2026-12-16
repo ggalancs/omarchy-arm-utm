@@ -1,5 +1,15 @@
 # Omarchy 4 on Arch Linux ARM — a UTM VM for Apple Silicon
 
+> [!IMPORTANT]
+> **Archived in December 2026. You do not need this to run Omarchy.**
+> This is the original project, kept as it was for transparency and for anyone who
+> wants to study or reuse it. It rebuilt Omarchy by hand, because in August 2026
+> Omarchy had no ARM packages. It has them now, with an official ISO.
+>
+> Nobody maintains this branch. Its last full build was on 2026-09-09 and it has not
+> been run since, so it may not build today. For what to use instead, see
+> [the main page](https://github.com/ggalancs/omarchy-arm-utm).
+
 A **native aarch64** virtual machine (HVF-accelerated, no emulation) running
 Arch Linux ARM + Hyprland with the configuration, themes and tooling of
 [Omarchy 4](https://omarchy.org) — built from macOS by a single script, with no

@@ -34,3 +34,7 @@ build-v4/
 build-v5/
 __pycache__/
 *.pyc
+
+# Local working files of the main branch
+/local/
+graphify-out/

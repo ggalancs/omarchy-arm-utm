@@ -3,7 +3,7 @@
 # 19 - Clipboard shared with the host
 #
 # Run INSIDE the VM:
-#   curl -fsSL https://raw.githubusercontent.com/ggalancs/omarchy-arm-utm/main/fixes/19-portapapeles.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/ggalancs/omarchy-arm-utm/legacy/fixes/19-portapapeles.sh | bash
 #
 # THE PROBLEM
 #   The SPICE clipboard travels in three hops:
@@ -25,7 +25,7 @@
 #   connected the channel exists but carries nothing).
 #
 set -uo pipefail
-RAW=https://raw.githubusercontent.com/ggalancs/omarchy-arm-utm/main/provision/src/omarchy-arm-vdagent
+RAW=https://raw.githubusercontent.com/ggalancs/omarchy-arm-utm/legacy/provision/src/omarchy-arm-vdagent
 SOCK=/run/spice-vdagentd/spice-vdagent-sock
 
 echo "==> requirements"

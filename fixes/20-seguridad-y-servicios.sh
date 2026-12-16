@@ -3,7 +3,7 @@
 # 20 - The docker group, the missing firewall, and four services
 #
 # Run INSIDE the VM:
-#   curl -fsSL https://raw.githubusercontent.com/ggalancs/omarchy-arm-utm/main/fixes/20-seguridad-y-servicios.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/ggalancs/omarchy-arm-utm/legacy/fixes/20-seguridad-y-servicios.sh | bash
 #
 # THE PROBLEM
 #   Every image published before 2026-09-04 diverges from Omarchy 4 in five

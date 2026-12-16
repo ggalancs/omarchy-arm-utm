@@ -281,7 +281,7 @@ Run this inside the VM. It does not remove Docker and `sudo docker` keeps
 working:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ggalancs/omarchy-arm-utm/main/fixes/20-seguridad-y-servicios.sh | bash
+curl -fsSL https://raw.githubusercontent.com/ggalancs/omarchy-arm-utm/legacy/fixes/20-seguridad-y-servicios.sh | bash
 ```
 
 The build script is fixed too, so images built from now on are born correct.
@@ -291,8 +291,8 @@ The build script is fixed too, so images built from now on are born correct.
 You do not need to fetch 3.6 GB. Run these inside the VM:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ggalancs/omarchy-arm-utm/main/fixes/18-avisos-que-no-se-apagan.sh | bash
-curl -fsSL https://raw.githubusercontent.com/ggalancs/omarchy-arm-utm/main/fixes/19-portapapeles.sh | bash
+curl -fsSL https://raw.githubusercontent.com/ggalancs/omarchy-arm-utm/legacy/fixes/18-avisos-que-no-se-apagan.sh | bash
+curl -fsSL https://raw.githubusercontent.com/ggalancs/omarchy-arm-utm/legacy/fixes/19-portapapeles.sh | bash
 ```
 
 ## What does not work in either
