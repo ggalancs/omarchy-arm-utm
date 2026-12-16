@@ -10,7 +10,9 @@ utm/build.sh
 ```
 
 You need an Apple Silicon Mac, **UTM 5** and 20 GB of free disk. The ISO is a
-6 GB download; with it on disk, a build took 44 to 48 seconds on an M3 Max.
+6 GB download; with it on disk, a build took 38 to 48 seconds on an M3 Max.
+
+The machine gets half of the Mac's memory, 8 GB at most. You can change it later in UTM.
 
 On its first boot the machine asks for your language, keyboard, time zone and
 account. The password you choose also unlocks the disk, at every start. To stop
@@ -26,7 +28,7 @@ password each owner chooses.
 |---|---|---|
 | Clipboard | does not work | both ways, text only |
 | Shared folder | mounted by hand, read only | mounts by itself in `/mnt/share`, read and write |
-| Window size | fixed | the desktop follows the window |
+| Window size | fixed | the desktop and the pointer follow the window |
 | Super key | Cmd, which macOS partly keeps | the left Option key |
 | Animated screensaver | on | off: without a GPU it kept three cores busy |
 

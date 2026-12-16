@@ -1,6 +1,6 @@
 #!/bin/bash
 # The UTM layer: what layer.sh turns on exists, what the units start exists, and
-# the two scripts that decide the resolution decide it right.
+# the parts that follow the resolution follow it.
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
 R=utm/rootfs; fail=0
@@ -21,11 +21,6 @@ done < <(grep -rhoE '^ExecStart=/usr/local/bin/[a-z-]+' $R | cut -d= -f2)
 find utm | git check-ignore -q --stdin; ignored=$?
 check "git ignores nothing in the layer" [ "$ignored" = 1 ]
 
-# The clipboard agent is a symlink to its one source: the archive must carry the file.
-tar -czhf "$tmp/payload.tgz" -C utm layer.sh rootfs && mkdir "$tmp/out" && tar -xzf "$tmp/payload.tgz" -C "$tmp/out"
-check "the payload carries the agent itself, not a link" cmp -s "$tmp/out/rootfs/usr/local/bin/omarchy-arm-vdagent" provision/src/omarchy-arm-vdagent
-check "the agent in the payload is a regular file" [ ! -L "$tmp/out/rootfs/usr/local/bin/omarchy-arm-vdagent" ]
-
 check "the install answers are valid JSON and leave the owner to the first boot" \
   python3 -I -c 'import json,sys; sys.exit(json.load(open("utm/user_configuration.json"))["omarchy_install"]["defer_provisioning"] is not True)'
 
@@ -37,9 +32,33 @@ chmod +x "$tmp/bin/udevadm" "$tmp/bin/hyprctl"
 PATH="$tmp/bin:$PATH" bash $R/usr/local/bin/omarchy-utm-autosize
 check "two bursts of window changes make two resizes" [ "$(grep -c 'eval dofile("/usr/share/omarchy-utm/hyprland.lua")' "$tmp/calls")" = 2 ]
 
+# The agent announces a resolution once, again when it changes, and never a guess
+# when Hyprland does not answer. vdagentd drops an agent whose message is not 20 bytes.
+check "the agent announces every change of resolution, once" python3 -B - <<'PY'
+import importlib.machinery, importlib.util
+loader = importlib.machinery.SourceFileLoader("agent", "utm/rootfs/usr/local/bin/omarchy-arm-vdagent")
+agent = importlib.util.module_from_spec(importlib.util.spec_from_loader("agent", loader)); loader.exec_module(agent)
+ag, sent = agent.Agent(None), []
+ag.send = lambda kind, width, height, data: sent.append((kind, width, height, len(data)))
+for size in ((1920, 1200), (1920, 1200), (2560, 1440), None, (1280, 800)):
+    agent.resolution = lambda: size
+    agent.announce(ag)
+raise SystemExit(sent != [(0, *size, 20) for size in ((1920, 1200), (2560, 1440), (1280, 800))])
+PY
+
+# build.sh fills these in, and plutil would add a misspelt one instead of failing.
+check "every value build.sh sets is in the template" python3 -I - <<'PY'
+import plistlib, re
+template, keys = plistlib.load(open("utm/config.plist", "rb")), re.findall(r"^put (\S+)", open("utm/build.sh").read(), re.M)
+for key in keys:
+    node = template
+    for part in key.split("."): node = node[int(part) if part.isdigit() else part]
+raise SystemExit(len(keys) < 5)
+PY
+
 # hyprland.lua: the first mode listed, at 60 Hz, doubled only on a Retina-sized window.
 lua=$(command -v lua || command -v luajit || command -v lua5.4 || true)
-[ -n "$lua" ] || { echo "  SKIP the resolution rule: no lua on this machine"; exit $((fail ? 1 : 77)); }
+[ -n "$lua" ] || { echo "  bad  lua is missing: brew install lua"; exit 1; }
 mode_for() {
   "$lua" - "$1" <<'LUA'
 local offered = arg[1]

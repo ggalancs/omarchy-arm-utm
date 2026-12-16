@@ -1,1 +1,189 @@
-../../../../../provision/src/omarchy-arm-vdagent
+#!/usr/bin/env python3
+"""
+omarchy-arm-vdagent -- shared clipboard between the host and Hyprland.
+
+HOW THE SPICE CLIPBOARD WORKS, AND WHY THIS EXISTS
+
+    The host's SPICE client does NOT talk to the session agent: it talks to
+    the spice-vdagentd daemon over the virtio port. The daemon in turn
+    multiplexes out to the session agents over a Unix socket
+    (/run/spice-vdagentd/spice-vdagent-sock). That is what makes it work in
+    every other VM.
+
+    The official agent (spice-vdagent) implements that side, but hands the
+    clipboard to X11: vdagent.c:421 calls
+    vdagent_clipboards_new(vdagent_display_get_x11(...)) and there is not one
+    reference to wlr-data-control anywhere in its repository. Under Hyprland it
+    dies with "cannot open display".
+
+    This program fills exactly that gap: it speaks the udscs protocol to
+    spice-vdagentd just as the official agent does, and on the other side uses
+    wl-copy/wl-paste. The daemon is still the one talking to the host.
+
+    One detail that matters: vdagentd only serves the agent of the ACTIVE
+    session of seat0 (vdagentd.c:746). In a VM with Hyprland started by SDDM
+    that check usually fails, so the daemon has to be started with -X
+    (disable-session-integration, vdagentd.c:1258).
+
+    Text only. No images, no files.
+"""
+import os, sys, socket, struct, subprocess, threading, time, signal
+
+SOCK = os.environ.get("VDAGENTD_SOCK", "/run/spice-vdagentd/spice-vdagent-sock")
+
+# vdagentd-proto.h
+GUEST_XORG_RESOLUTION = 0
+MONITORS_CONFIG       = 1
+CLIPBOARD_GRAB        = 2
+CLIPBOARD_REQUEST     = 3
+CLIPBOARD_DATA        = 4
+CLIPBOARD_RELEASE     = 5
+VERSION               = 6
+CLIENT_DISCONNECTED   = 12
+
+SEL_CLIPBOARD = 0          # VD_AGENT_CLIPBOARD_SELECTION_CLIPBOARD
+TYPE_UTF8     = 1          # VD_AGENT_CLIPBOARD_UTF8_TEXT
+
+DEBUG = bool(os.environ.get("VDAGENT_DEBUG"))
+def log(*a):
+    if DEBUG: print("[vdagent]", *a, file=sys.stderr, flush=True)
+
+
+class Agent:
+    def __init__(self, sock):
+        self.s = sock
+        self.lock = threading.Lock()
+        self.last_local = None
+        self.size = None
+
+    def send(self, kind, arg1=0, arg2=0, data=b""):
+        header = struct.pack("<IIII", kind, arg1, arg2, len(data))
+        with self.lock:
+            self.s.sendall(header + data)
+        log("→", kind, arg1, arg2, len(data))
+
+    def _read(self, n):
+        b = b""
+        while len(b) < n:
+            t = self.s.recv(n - len(b))
+            if not t: raise EOFError
+            b += t
+        return b
+
+    def loop(self):
+        while True:
+            try:
+                kind, a1, a2, size = struct.unpack("<IIII", self._read(16))
+                data = self._read(size) if size else b""
+            except (EOFError, OSError) as e:
+                log("socket closed:", e); return
+            log("←", kind, a1, a2, size)
+
+            if kind == CLIPBOARD_GRAB:
+                # the host is offering something: ask for it
+                self.send(CLIPBOARD_REQUEST, SEL_CLIPBOARD, TYPE_UTF8)
+
+            elif kind == CLIPBOARD_REQUEST:
+                text = read_clipboard() or ""
+                self.send(CLIPBOARD_DATA, SEL_CLIPBOARD, TYPE_UTF8,
+                            text.encode("utf-8"))
+
+            elif kind == CLIPBOARD_DATA:
+                if a2 == TYPE_UTF8:
+                    text = data.decode("utf-8", "replace")
+                    write_clipboard(text)
+                    self.last_local = text
+                    log("  received from the host:", len(text), "bytes")
+
+            elif kind == VERSION:
+                log("  vdagentd version:", data.decode("utf8", "replace").strip())
+
+
+def read_clipboard():
+    try:
+        r = subprocess.run(["wl-paste", "--no-newline", "--type", "text/plain"],
+                           capture_output=True, timeout=5)
+        return r.stdout.decode("utf-8", "replace") if r.returncode == 0 else None
+    except Exception:
+        return None
+
+
+def write_clipboard(text):
+    try:
+        subprocess.run(["wl-copy", "--type", "text/plain;charset=utf-8"],
+                       input=text.encode("utf-8"), timeout=5)
+    except Exception as e:
+        log("wl-copy failed:", e)
+
+
+def resolution():
+    """The resolution Hyprland is using, or None if it does not answer."""
+    try:
+        r = subprocess.run(["hyprctl", "monitors", "-j"], capture_output=True, timeout=4)
+        if r.returncode == 0:
+            import json
+            m = json.loads(r.stdout)[0]
+            return int(m["width"]), int(m["height"])
+    except Exception:
+        pass
+    return None
+
+
+def announce(ag):
+    """Tell vdagentd the resolution when it changes. It scales the pointer by it:
+    with an old one the pointer stops short of the edge, or runs past it."""
+    size = resolution() or ag.size or (1920, 1200)
+    if size != ag.size:
+        ag.size = size
+        # struct vdagentd_guest_xorg_resolution = 5 ints: width, height, x, y,
+        # display_id (vdagentd-proto.h:51). If the size does not match exactly,
+        # vdagentd drops the agent without a word (vdagentd.c:1088).
+        ag.send(GUEST_XORG_RESOLUTION, *size, struct.pack("<iiiii", *size, 0, 0, 0))
+
+
+def watch(ag):
+    """If the user copies inside the VM, offer it to the host."""
+    while True:
+        announce(ag)
+        t = read_clipboard()
+        if t is not None and t != ag.last_local:
+            ag.last_local = t
+            if t:
+                ag.send(CLIPBOARD_GRAB, SEL_CLIPBOARD, 0,
+                          struct.pack("<I", TYPE_UTF8))
+        time.sleep(1)
+
+
+def main():
+    for c in ("wl-paste", "wl-copy"):
+        if subprocess.run(["sh", "-c", f"command -v {c}"],
+                          capture_output=True).returncode != 0:
+            print(f"{c} is missing (wl-clipboard package)", file=sys.stderr); return 1
+    if not os.path.exists(SOCK):
+        print(f"{SOCK} does not exist.", file=sys.stderr)
+        print("Start the daemon:  sudo systemctl start spice-vdagentd",
+              file=sys.stderr)
+        return 1
+
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    s.connect(SOCK)
+    ag = Agent(s)
+
+    # The stock agent announces its resolution as soon as it connects;
+    # vdagentd uses that to know a live graphical session is behind it.
+    announce(ag)
+
+    ag.last_local = read_clipboard()
+    threading.Thread(target=watch, args=(ag,), daemon=True).start()
+    try:
+        ag.loop()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        s.close()
+    return 0
+
+
+if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    sys.exit(main())

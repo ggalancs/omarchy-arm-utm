@@ -25,7 +25,7 @@
 #   connected the channel exists but carries nothing).
 #
 set -uo pipefail
-RAW=https://raw.githubusercontent.com/ggalancs/omarchy-arm-utm/main/provision/src/omarchy-arm-vdagent
+RAW=https://raw.githubusercontent.com/ggalancs/omarchy-arm-utm/main/utm/rootfs/usr/local/bin/omarchy-arm-vdagent
 SOCK=/run/spice-vdagentd/spice-vdagent-sock
 
 echo "==> requirements"

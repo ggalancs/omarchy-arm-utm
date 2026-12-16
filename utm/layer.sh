@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 pacman -Sy --noconfirm --needed qemu-guest-agent spice-vdagent
-cp -rL rootfs/. /
+cp -r rootfs/. /
 [ -z "${1:-}" ] || runuser -u "$1" -- cp -r /etc/skel/.local/state/omarchy/toggles/. "$(getent passwd "$1" | cut -d: -f6)/.local/state/omarchy/toggles/"
 
 # From boot, not when the desktop first asks: UTM announces its window size only
