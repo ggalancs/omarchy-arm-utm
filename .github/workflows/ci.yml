@@ -63,7 +63,7 @@ jobs:
               head -1 "$f" 2>/dev/null | grep -qE '^#!.*python' && printf '%s\n' "$f"
             done
           }
-          while IFS= read -r f; do python3 -m py_compile "$f"; done < <(python_files)
+          while IFS= read -r f; do python3 -c 'import sys; compile(open(sys.argv[1]).read(), sys.argv[1], "exec")' "$f"; done < <(python_files)
 
       # A comment between two backslash-continued lines is accepted by `bash -n`
       # and silently truncates the command. It cost a 40-minute build: the QEMU

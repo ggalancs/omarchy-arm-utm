@@ -1,0 +1,2 @@
+# -X: without it the daemon looks for an active X11 session and drops the clipboard.
+SPICE_VDAGENTD_EXTRA_ARGS=-X

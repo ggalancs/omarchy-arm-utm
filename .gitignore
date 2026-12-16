@@ -34,3 +34,9 @@ build-v4/
 build-v5/
 __pycache__/
 *.pyc
+
+# Reports, backups and other loose files that never belong in the repository
+/local/
+
+# Local knowledge graph
+graphify-out/

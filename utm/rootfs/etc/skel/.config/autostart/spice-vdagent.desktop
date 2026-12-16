@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Stock SPICE agent, off: it needs X11, and omarchy-arm-vdagent takes its place
+Exec=/usr/bin/true
+Hidden=true

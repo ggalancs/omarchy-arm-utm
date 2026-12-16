@@ -1,0 +1,7 @@
+#!/bin/bash
+# Keeps the desktop at the size of the UTM window while it changes.
+udevadm monitor --udev --subsystem-match=drm | while read -r _; do
+  # Dragging a window sends a burst; the size to use is the one left at its end.
+  while read -r -t 1 _; do :; done
+  hyprctl eval 'dofile("/usr/share/omarchy-utm/hyprland.lua")'
+done

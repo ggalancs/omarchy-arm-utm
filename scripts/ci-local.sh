@@ -128,7 +128,9 @@ python_files() {
 }
 
 shell_syntax()  { local f r=0; while IFS= read -r f; do bash -n "$f" || r=1; done < <(shell_files); return $r; }
-python_syntax() { local f r=0; while IFS= read -r f; do python3 -m py_compile "$f" || r=1; done < <(python_files); return $r; }
+# compile(), not py_compile: that one leaves __pycache__ beside the file, and the
+# UTM layer ships whatever is beside its files.
+python_syntax() { local f r=0; while IFS= read -r f; do python3 -c 'import sys; compile(open(sys.argv[1]).read(), sys.argv[1], "exec")' "$f" || r=1; done < <(python_files); return $r; }
 # 77 is "skipped", the same convention `step` already honours when the linter is
 # missing. Collapsing every non-zero into a failure reported
 # test-expect-inactivity.sh as broken on any machine without `expect` -- which is

@@ -1,0 +1,12 @@
+[Unit]
+Description=Let the first account write to the folder shared from the Mac
+After=mnt-share.mount
+
+[Service]
+Type=oneshot
+# The Mac passes its own user number through, so the folder looks like someone
+# else's. UTM stores this owner beside the folder; the Mac's permissions stay.
+ExecStart=/usr/bin/chown 1000:1000 /mnt/share
+
+[Install]
+WantedBy=mnt-share.mount

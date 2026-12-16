@@ -1,0 +1,12 @@
+[Unit]
+Description=Follow the size of the UTM window
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=/usr/local/bin/omarchy-utm-autosize
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

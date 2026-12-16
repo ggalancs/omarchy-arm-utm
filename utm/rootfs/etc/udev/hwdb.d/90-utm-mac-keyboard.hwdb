@@ -1,0 +1,6 @@
+# macOS keeps Cmd+Space, Cmd+Q and Cmd+Tab for itself, so the left Option key is
+# Super in the VM and the left Cmd key is Alt. Right Option stays AltGr.
+# To undo it, delete this file and run: sudo systemd-hwdb update && sudo udevadm trigger
+evdev:input:b0003v0627p0001*
+ KEYBOARD_KEY_700e2=leftmeta
+ KEYBOARD_KEY_700e3=leftalt

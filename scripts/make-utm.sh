@@ -60,6 +60,10 @@ NOTES_PASS="${NOTES_PASS:-$NOTES_USER}"
 xmlq() { printf "%s" "${1-}" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
 NOTES_USER=$(xmlq "$NOTES_USER")
 NOTES_PASS=$(xmlq "$NOTES_PASS")
+NOTES=$(xmlq "${NOTES:-}")
+: "${NOTES:=Arch Linux ARM (aarch64) + Hyprland + Omarchy 4 dotfiles.
+User: ${NOTES_USER} · Password: ${NOTES_PASS} (root too). Change it with passwd.
+The Option key (⌥) acts as SUPER. Read README.md.}"
 
 if [ -n "${UTM_SEED:-}" ]; then
   DISK_UUID=$(_seeded_uuid disk)
@@ -138,9 +142,7 @@ cat > "$BUNDLE/config.plist" <<PLIST
 		<key>Icon</key>
 		<string>arch-linux</string>
 		<key>Notes</key>
-		<string>Arch Linux ARM (aarch64) + Hyprland + Omarchy 4 dotfiles.
-User: ${NOTES_USER} · Password: ${NOTES_PASS} (root too). Change it with passwd.
-The Option key (⌥) acts as SUPER. Read README.md.</string>
+		<string>$NOTES</string>
 	</dict>
 	<key>System</key>
 	<dict>

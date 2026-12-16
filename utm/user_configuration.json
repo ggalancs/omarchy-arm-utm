@@ -1,0 +1,165 @@
+{
+ "app_config": null,
+ "archinstall-language": "English",
+ "auth_config": {},
+ "audio_config": {
+  "audio": "pipewire"
+ },
+ "bootloader_config": {
+  "bootloader": "Limine",
+  "uki": false,
+  "removable": false
+ },
+ "custom_commands": [],
+ "omarchy_install": {
+  "mode": "full_disk",
+  "defer_provisioning": true,
+  "target_mount": "/mnt",
+  "boot": {
+   "esp_mount": "/boot",
+   "esp_path": "/EFI/limine",
+   "efi_binary": "limine_aa64.efi",
+   "enable_fallback": true
+  },
+  "storage": {
+   "kernel": "linux-omarchy"
+  }
+ },
+ "disk_config": {
+  "config_type": "default_layout",
+  "device_modifications": [
+   {
+    "device": "/dev/vda",
+    "partitions": [
+     {
+      "btrfs": [],
+      "dev_path": null,
+      "flags": [
+       "boot",
+       "esp"
+      ],
+      "fs_type": "fat32",
+      "mount_options": [],
+      "mountpoint": "/boot",
+      "obj_id": "ea21d3f2-82bb-49cc-ab5d-6f81ae94e18d",
+      "size": {
+       "sector_size": {
+        "unit": "B",
+        "value": 512
+       },
+       "unit": "B",
+       "value": 2147483648
+      },
+      "start": {
+       "sector_size": {
+        "unit": "B",
+        "value": 512
+       },
+       "unit": "B",
+       "value": 1048576
+      },
+      "status": "create",
+      "type": "primary"
+     },
+     {
+      "btrfs": [
+       {
+        "mountpoint": "/",
+        "name": "@"
+       },
+       {
+        "mountpoint": "/home",
+        "name": "@home"
+       },
+       {
+        "mountpoint": "/var/log",
+        "name": "@log"
+       },
+       {
+        "mountpoint": "/var/cache/pacman/pkg",
+        "name": "@pkg"
+       }
+      ],
+      "dev_path": null,
+      "flags": [],
+      "fs_type": "btrfs",
+      "mount_options": [
+       "noatime",
+       "compress=zstd:1"
+      ],
+      "mountpoint": null,
+      "obj_id": "8c2c2b92-1070-455d-b76a-56263bab24aa",
+      "size": {
+       "sector_size": {
+        "unit": "B",
+        "value": 512
+       },
+       "unit": "B",
+       "value": 83749765120
+      },
+      "start": {
+       "sector_size": {
+        "unit": "B",
+        "value": 512
+       },
+       "unit": "B",
+       "value": 2148532224
+      },
+      "status": "create",
+      "type": "primary"
+     }
+    ],
+    "wipe": true
+   }
+  ],
+  "disk_encryption": {
+   "encryption_type": "luks",
+   "lvm_volumes": [],
+   "iter_time": 2000,
+   "partitions": [
+    "8c2c2b92-1070-455d-b76a-56263bab24aa"
+   ]
+  }
+ },
+ "hostname": "omarchy",
+ "kernels": [
+  "linux-omarchy"
+ ],
+ "network_config": {
+  "type": "iso"
+ },
+ "ntp": true,
+ "parallel_downloads": 8,
+ "script": null,
+ "services": [],
+ "swap": true,
+ "timezone": "UTC",
+ "locale_config": {
+  "kb_layout": "us",
+  "sys_enc": "UTF-8",
+  "sys_lang": "en_US.UTF-8"
+ },
+ "mirror_config": {
+  "custom_repositories": [],
+  "custom_servers": [
+   {
+    "url": "https://arm-stable-mirror.omarchy.org/$arch/$repo"
+   }
+  ],
+  "mirror_regions": {},
+  "optional_repositories": []
+ },
+ "packages": [
+  "base-devel",
+  "git",
+  "omarchy-keyring",
+  "omarchy-settings",
+  "omarchy"
+ ],
+ "profile_config": {
+  "gfx_driver": null,
+  "greeter": null,
+  "profile": {}
+ },
+ "version": "3.0.9"
+}
