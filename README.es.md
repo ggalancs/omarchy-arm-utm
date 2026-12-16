@@ -7,6 +7,25 @@
 VM **aarch64 nativa** (acelerada con HVF, sin emulación) construida de forma
 totalmente automatizada desde macOS: ni un clic en la interfaz de UTM.
 
+## Lee esto primero
+
+**Omarchy ya funciona en ARM de forma oficial**, con paquetes firmados e ISO. Cuando
+empezó este proyecto no era así, y por eso casi toda esta página es historia. A
+16-12-2026:
+
+| Quieres | Usa |
+|---|---|
+| Omarchy en tu Mac con el mínimo esfuerzo | [Try Omarchy](https://github.com/omacom/try-omarchy), la app oficial |
+| Omarchy en UTM | [`utm/build.sh`](utm/README.md): la ISO oficial más portapapeles, carpeta compartida y tamaño de ventana |
+| Reparar la imagen que descargaste de aquí | [`fixes/21-official-packages.sh`](fixes/21-official-packages.sh), ejecutado dentro de ella |
+
+La imagen de archive.org (`d712b243a6f05bf4…`) **ya no puede instalar la mayoría de
+las aplicaciones**: de los 57 paquetes que pide su menú, había 10 disponibles. Tras
+la reparación lo están 63 de los 74 que pide el menú actual.
+
+Todo lo que sigue describe `build-omarchy-arm.sh`, que reconstruía Omarchy a mano
+porque no había paquetes ARM. Donde dice que no existen, léase «en septiembre de 2026».
+
 ![Escritorio](shots/hires.png)
 
 | | |

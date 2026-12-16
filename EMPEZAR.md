@@ -1,5 +1,8 @@
 # Cómo ejecutarlo
 
+> **Diciembre de 2026:** esta guía es la del constructor antiguo. Omarchy ya es
+> oficial en ARM: empieza por el [README](README.es.md#lee-esto-primero).
+
 > También publicada como página:
 > https://claude.ai/code/artifact/630abf6c-6d3e-4e92-81b2-bfc0a3073c70
 

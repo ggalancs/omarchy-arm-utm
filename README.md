@@ -5,6 +5,25 @@ Arch Linux ARM + Hyprland with the configuration, themes and tooling of
 [Omarchy 4](https://omarchy.org) — built from macOS by a single script, with no
 manual steps in the UTM interface.
 
+## Read this first
+
+**Omarchy runs on ARM officially now**, with signed packages and an ISO. When this
+project began it did not, so most of this page is history. As of 2026-12-16:
+
+| You want | Use |
+|---|---|
+| Omarchy on your Mac with the least effort | [Try Omarchy](https://github.com/omacom/try-omarchy), the official app |
+| Omarchy in UTM | [`utm/build.sh`](utm/README.md): the official ISO plus clipboard, shared folder and window size |
+| To repair the image you downloaded from here | [`fixes/21-official-packages.sh`](fixes/21-official-packages.sh), run inside it |
+
+The image on the Internet Archive (`d712b243a6f05bf4…`) **can no longer install most
+applications**: of the 57 packages its menu asks for, 10 were available. After the
+repair, 63 of the 74 that today's menu asks for are.
+
+Everything below describes `build-omarchy-arm.sh`, which rebuilt Omarchy by hand
+because no ARM packages existed. Where it says they do not exist, read "in September
+2026".
+
 ![Desktop](shots/hires.png)
 
 > 🇪🇸 The detailed guide and the write-up are in Spanish:
@@ -514,7 +533,7 @@ EMPEZAR.md             how to run it (ES) — requirements, timings, troubleshoo
 ARTICULO.md            how it was figured out (ES)
 provision/src/         stage1..3.sh, repair.sh, sanitize.sh, omarchy-arm-extras, hooks/
 scripts/               qemu, expect harnesses, .utm bundle writer
-fixes/                 the 20 corrections found along the way, as a record
+fixes/                 the 21 corrections found along the way, as a record
 dist/README.md         the README that ships inside the image
 ```
 
