@@ -48,6 +48,37 @@ With UTM's default renderer, Alacritty shows no text and kitty and Ghostty do no
 start. Omarchy's own terminal, foot, is fine. Alacritty and kitty work after you
 choose *Apple Core OpenGL* as the renderer in UTM's own settings.
 
+## Reopen your applications after a restart
+
+Off unless you turn it on. Inside the machine:
+
+```bash
+systemctl --user enable --now omarchy-utm-session.service
+```
+
+From then on, whatever was open when the machine restarted opens again on the
+workspace and the monitor it was on, and each terminal in its folder. An application
+you closed stays closed. A change is saved at once, unless it comes within a few
+seconds of another one.
+
+It reopens what Omarchy's launcher offers, web apps included. A window comes back with
+its document when its title names a file or folder in your home that its program has
+open, was opened with or works in: LibreOffice, Papers, Write, the image and video
+viewer, the text editor and Files do. Other programs start as they do when you open
+them. It never runs again a command you typed in a terminal: a terminal comes back with
+an empty prompt. A window that floats on its own beside another window of the same
+program is taken for a dialog and left out.
+
+After a power cut, or a restart that did not close LibreOffice first, LibreOffice asks
+to recover its documents before it opens them: answer within five minutes and they
+still go back to their workspaces.
+
+The idea, and the traps to avoid, come from
+[BeachFrontMT](https://github.com/ggalancs/omarchy-arm-utm/issues/16). Nothing in it
+needs UTM: on any Omarchy 4.6, copy
+[the program](rootfs/usr/local/bin/omarchy-utm-session) and
+[its service](rootfs/etc/systemd/user/omarchy-utm-session.service) to the same paths.
+
 ## If something looks wrong
 
 - **Black bars in full screen.** UTM does not tell a machine its size when it

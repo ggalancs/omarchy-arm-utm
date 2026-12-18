@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""Reopens, after a restart, the applications that were open, each on its workspace.
+
+Only what Omarchy's launcher offers comes back, through its launcher entry: a
+command typed in a terminal is never run again. Terminals open in their folder,
+and a window that showed a document opens with it.
+"""
+import json, os, shlex, socket, subprocess, time
+from gi.repository import Gio
+
+HOME = os.path.expanduser("~")
+STATE = HOME + "/.local/state/omarchy-utm-session.json"
+EVENTS = "{XDG_RUNTIME_DIR}/hypr/{HYPRLAND_INSTANCE_SIGNATURE}/.socket2.sock"
+OPEN_LIMIT = 20  # seconds for one application to show its window
+SAVE_EVERY = 5   # seconds; some programs change their title many times in one
+LATE_LIMIT = 300  # seconds a document may take, such as LibreOffice's behind its recovery questions
+
+
+def output(*command):
+    return subprocess.run(command, check=True, stdout=subprocess.PIPE, text=True).stdout
+
+
+def dispatch(call, *values):
+    # A JSON string is a valid Lua string as long as nothing becomes \uXXXX.
+    output("hyprctl", "dispatch", call % tuple(json.dumps(v, ensure_ascii=False) for v in values))
+
+
+def windows():
+    return [w for w in json.loads(output("hyprctl", "clients", "-j")) if w["mapped"]]
+
+
+def started(pid):
+    """The launcher entry that started this very process, as the launcher tells it."""
+    try:
+        with open(f"/proc/{pid}/environ") as f:
+            env = dict(pair.split("=", 1) for pair in f.read().split("\0") if "=" in pair)
+    except OSError:
+        return None
+    # What runs from a terminal inherits the terminal's entry, but not its process number.
+    if env.get("GIO_LAUNCHED_DESKTOP_FILE_PID") == str(pid):
+        return os.path.basename(env["GIO_LAUNCHED_DESKTOP_FILE"]).removesuffix(".desktop")
+
+
+def launcher():
+    """A function that gives the launcher entry of a window, or None; and the entries that take a document."""
+    def loose(name):
+        return name.split(".")[-1].lower()
+
+    # What runs inside a terminal has the terminal's window, not one of its own.
+    entries = [app for app in Gio.AppInfo.get_all() if app.should_show() and not app.get_boolean("Terminal")]
+    ids = {app.get_id().removesuffix(".desktop"): app.get_id() for app in entries}
+    exact = ids | {app.get_startup_wm_class(): app.get_id() for app in entries}
+    # Obsidian announces "obsidian" and opens "md.obsidian.Obsidian"; LocalSend's window has neither name.
+    near = {loose(name): entry for name, entry in ids.items()}
+    # The name a window has now: LibreOffice opens every document as its Start Center, then renames it.
+    # A window with no name, like LibreOffice's splash, belongs to no entry.
+    return (lambda w: w["class"] and (exact.get(w["class"]) or near.get(loose(w["class"])) or ids.get(started(w["pid"])))), \
+        {app.get_id() for app in entries if app.supports_files() or app.supports_uris()}
+
+
+def dialog(w):
+    """Floats on its own, not because Omarchy floats its whole workspace."""
+    return w["floating"] and "omarchy-mode-floated" not in w["tags"]
+
+
+def shows(w, path):
+    """Whether the title of a window names a file or a folder, as a word of its own."""
+    return f" {os.path.basename(path)} " in f" {w['title']} "
+
+
+def document(w, folder):
+    """What a window shows: a file or folder in your home that its program has open, was started with
+    or works in, as Files does, and that its title names."""
+    try:
+        with open(f"/proc/{w['pid']}/cmdline") as f:
+            paths = [os.path.join(os.readlink(f"/proc/{w['pid']}/cwd"), arg) for arg in f.read().split("\0")]
+        paths += [os.readlink(fd.path) for fd in os.scandir(f"/proc/{w['pid']}/fd")] + [folder]
+    except OSError:
+        return None
+    # Not your home itself, nor what a program keeps in hidden folders.
+    return next((p for p in map(os.path.normpath, paths)
+                 if p.startswith(HOME + "/") and "/." not in p and shows(w, p) and os.path.exists(p)), None)
+
+
+def place(workspace):
+    """How Hyprland wants a workspace named: by number, or by name if it has none."""
+    if workspace.get("id", 0) > 0:  # the scratchpad has none
+        return str(workspace["id"])
+    return workspace["name"] if workspace["name"].startswith("special") else "name:" + workspace["name"]
+
+
+def snapshot():
+    (entry_of, takes), seen, saved = launcher(), set(), []
+    monitors = {m["id"]: m["name"] for m in json.loads(output("hyprctl", "monitors", "-j"))}
+    # Tiled first, then left to right: the order in which they will be opened again.
+    for w in sorted(windows(), key=lambda w: (w["floating"], w["at"])):
+        # What floats on its own in a program that has another window is taken for a dialog.
+        entry = entry_of(w)
+        if entry and not (dialog(w) and w["pid"] in seen):
+            folder = output("omarchy-cmd-terminal-cwd", str(w["pid"])).strip()
+            # Given to an application that takes none, the launcher would not open it at all.
+            saved.append({"entry": entry, "workspace": place(w["workspace"]), "monitor": monitors.get(w["monitor"]),
+                          "folder": folder, "document": document(w, folder) if entry in takes else None})
+        seen.add(w["pid"])
+    return saved
+
+
+def restore(pending):
+    """Opens what is missing, one at a time, so that each window is known by its launcher entry;
+    gives back what places a document that comes late."""
+    (entry_of, _), claimed = launcher(), set()
+
+    def claim():
+        for w in windows():
+            entry, here = entry_of(w), place(w["workspace"])
+            same = [p for p in pending if p["entry"] == entry and (not p["document"] or shows(w, p["document"]))]
+            # Not by its address: Hyprland gives a closed window's to the next one at once.
+            if same and w["stableId"] not in claimed:
+                claimed.add(w["stableId"])
+                match = min(same, key=lambda p: (not p["document"], p["workspace"] != here))
+                pending.remove(match)
+                # The rule given at launch misses a window that another process opens; its dialogs go with it.
+                for v in windows() if match["workspace"] != here else ():
+                    if v["address"] == w["address"] or (v["pid"] == w["pid"] and dialog(v) and v["workspace"] == w["workspace"]):
+                        dispatch("hl.dsp.window.move({ window = %s, workspace = %s, follow = false })",
+                                 "address:" + v["address"], match["workspace"])
+                # A workspace that did not exist yet was made on the focused monitor.
+                if match["monitor"]:
+                    dispatch("hl.dsp.workspace.move({ workspace = %s, monitor = %s })", match["workspace"], match["monitor"])
+
+    def left():
+        return sum(p["entry"] == target["entry"] for p in pending)
+
+    claim()
+    # Documents last: they may wait behind a question, and are placed whenever they come.
+    for target in sorted(pending, key=lambda p: bool(p["document"])):
+        if target not in pending:
+            continue
+        if target["document"] and not os.path.exists(target["document"]):
+            target["document"] = None
+        before = left()
+        dispatch("hl.dsp.exec_cmd(%s, { workspace = %s })",
+                 f"cd {shlex.quote(target['folder'])}; exec uwsm-app -- gtk-launch "
+                 + shlex.join([target["entry"], *filter(None, [target["document"]])]), target["workspace"] + " silent")
+        limit = time.monotonic() + OPEN_LIMIT
+        while left() == before and time.monotonic() < limit:
+            time.sleep(0.2)
+            claim()
+    for p in [p for p in pending if not p["document"]]:
+        print("did not open:", p["entry"], flush=True)
+        pending.remove(p)
+    limit = time.monotonic() + LATE_LIMIT
+    return lambda: pending and time.monotonic() < limit and claim()
+
+
+def ending():
+    """Omarchy closes every window before it ends the session; that is not the user closing them."""
+    return (subprocess.run(["pgrep", "-f", "omarchy-system (logout|reboot|firmware|shutdown)"], stdout=subprocess.DEVNULL).returncode == 0
+            or subprocess.run(["systemctl", "is-system-running"], stdout=subprocess.PIPE, text=True).stdout == "stopping\n")
+
+
+def save():
+    now = json.dumps(snapshot(), indent=1)
+    # Asked after looking: if nothing was ending by now, no window was missing then.
+    if not ending() and now != read():
+        with open(STATE + ".new", "w") as f:
+            f.write(now)
+            f.flush()
+            os.replace(STATE + ".new", STATE)
+            os.fsync(f.fileno())  # or a power cut takes the last half minute with it
+
+
+def read():
+    try:
+        with open(STATE) as f:
+            return f.read()
+    except FileNotFoundError:
+        return "[]"
+
+
+def main():
+    with socket.socket(socket.AF_UNIX) as events:
+        events.connect(EVENTS.format(**os.environ))
+        late = restore(json.loads(read()))
+        save()
+        # At once, then not again for a while: a burst of events is one change.
+        while events.recv(65536):
+            late()
+            save()
+            time.sleep(SAVE_EVERY)
+
+
+if __name__ == "__main__":
+    main()

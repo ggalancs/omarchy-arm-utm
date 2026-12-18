@@ -7,10 +7,11 @@ R=utm/rootfs; fail=0
 check() { local what=$1; shift; if "$@"; then echo "  ok   $what"; else echo "  bad  $what"; fail=1; fi; }
 tmp=$(mktemp -d); trap 'rm -r "$tmp"' EXIT
 
-# Units we ship and layer.sh never enables would be dead weight; the reverse is a failed build.
+# A unit we ship that layer.sh never enables and the guide never offers would be
+# dead weight; the reverse is a failed build.
 shipped=$(find $R/etc/systemd -name '*.service' -exec basename {} \; | sort)
-enabled=$(grep -oE 'omarchy-[a-z-]+\.service' utm/layer.sh | sort -u)
-check "layer.sh enables exactly the units it ships" [ "$shipped" = "$enabled" ]
+enabled=$({ grep -oE 'omarchy-[a-z-]+\.service' utm/layer.sh; sed -n 's/^systemctl --user enable --now //p' utm/README.md; } | sort -u)
+check "every unit shipped is enabled by layer.sh or offered in the guide" [ "$shipped" = "$enabled" ]
 
 while read -r program; do
   check "$program is shipped and executable" [ -x "$R$program" ]

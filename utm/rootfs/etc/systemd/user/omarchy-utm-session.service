@@ -1,0 +1,14 @@
+[Unit]
+Description=Reopen the applications that were open before a restart
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+# What the desktop opens by itself comes first, so nothing is opened twice.
+ExecStartPre=/usr/bin/sleep 5
+ExecStart=/usr/local/bin/omarchy-utm-session
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target
